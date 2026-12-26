@@ -36,7 +36,9 @@ All translatable content lives inside the `i18n` object in course JSON — never
 
 ## Template Access
 
-Use `cf()` for all i18n field access — never access `course.i18n` directly:
+Never access `course.i18n` directly. Use `cf()` in HTML, `cfRaw()` in plain-text/Markdown
+output, and `courseHelpers.getI18nField()` for arrays such as `learningObjectives`, or where JS or a
+filter needs the raw value:
 
 ```nunjucks
 {% import "macros/i18n.njk" as i18nMacro %}
@@ -117,8 +119,8 @@ build-time static and must not be expected to change on language switch.
 - Skip `data-lang-ready` marker — causes flash
 - Translate language switcher labels — causes recursion
 - Duplicate translatable fields at JSON root level
-- Access `course.i18n` at any depth directly — always use `i18nMacro.cf()` (HTML) or
-  `i18nMacro.cfRaw()` (plain-text/Markdown sinks)
+- Access `course.i18n` at any depth directly — always use `i18nMacro.cf()` (HTML),
+  `i18nMacro.cfRaw()` (plain-text/Markdown sinks) or `courseHelpers.getI18nField()` (arrays, raw values)
 - Render language-tracking output from data outside `i18n` — the client can't reproduce it
   (see Payload Completeness Invariant)
 

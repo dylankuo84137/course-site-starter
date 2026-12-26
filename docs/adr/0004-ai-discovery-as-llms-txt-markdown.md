@@ -1,5 +1,5 @@
 ---
-status: accepted (planned)
+status: accepted (implemented)
 ---
 
 # Serve the AI-discovery surface as Markdown `llms.txt`, not JSON

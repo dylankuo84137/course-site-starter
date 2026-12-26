@@ -20,7 +20,7 @@
 - **快速篩選**: 相簿頁面的即時關鍵字篩選
 - **AI 友善設計**: 文字優先架構，支援 AI 工具分析與學習（NotebookLM、ChatGPT、Claude 等）
   - 自動生成 `llms-full.txt` 包含所有課程元數據與內容
-  - PDF 文字提取系統（支援 Google Docs 格式）
+  - PDF 文字提取系統（原生 PDF）
   - 結構化 JSON-LD 語意標記
 
 ### 🛠 技術架構
@@ -41,10 +41,12 @@ course-site-starter/
 │   │   └── fetch-drive.mjs   # Google Drive同步 + PDF文字提取
 │   ├── migration/            # 資料遷移腳本
 │   └── validation/           # 驗證腳本
-│       └── validate-courses.js
+│       ├── validate-courses.js
+│       └── validate-innovations.js
 ├── docs/                     # 專案文件
 │   ├── development/          # 開發者文件
-│   ├── technical/            # 技術文件
+│   ├── adr/                  # 架構決策紀錄
+│   ├── agents/               # AI agent 設定文件
 │   └── CHANGELOG.md          # 更新日誌
 ├── public/
 │   ├── css/site.css          # 自定義樣式
@@ -66,7 +68,6 @@ course-site-starter/
 │   │   ├── locale.js         # 語言配置
 │   │   ├── coursesList.js    # 課程列表生成器
 │   │   ├── pdfTextCache.js   # PDF文字快取載入器（Eleventy data file）
-│   │   ├── courseValidation.js # 建置時驗證
 │   │   └── course-validator.js # 驗證邏輯
 │   ├── _includes/            # 模板組件
 │   │   ├── layouts/base.njk  # 基礎頁面模板
@@ -78,7 +79,8 @@ course-site-starter/
 │   │   ├── photos.njk        # 照片集
 │   │   ├── blackboard.njk    # 黑板畫
 │   │   ├── scripts.njk       # 劇本照片
-│   │   └── songs.njk         # 歌曲音檔
+│   │   ├── songs.njk         # 歌曲音檔
+│   │   └── ...               # 課程說明、故事、劇本全文、課程創新、影片、樂譜、學習單、課程大綱
 │   ├── discussion/
 │   │   └── index.njk         # 留言交流頁
 │   └── index.njk             # 網站首頁
@@ -118,8 +120,9 @@ course-site-starter/
   "slug": "2a-nenggao-113-summer",
   "metadata": {
     "grade_level": "2",
-    "domain_category": "nature",
-    "teacher_name": "王琬婷"
+    "subject": "nature",
+    "format": "class-drama",
+    "teacher_name": "王琬婷/Wang Wan-Ting"
   },
   "i18n": {
     "zh-TW": {
@@ -195,16 +198,16 @@ course-site-starter/
       "id": "DOC_ID",
       "title": "課程創新"
     }
-  },
-  "overview": "課程簡介文字。"
+  }
 }
 ```
 
 **結構重點：**
-- `metadata`：用於課程索引頁（`/courses/`）的篩選功能，包含三個**必填**欄位：
+- `metadata`：用於課程索引頁（`/courses/`）的篩選功能，包含四個欄位（缺少時驗證會顯示警告）：
   - `grade_level`：年級編號（數字或字串，例如 `"2"`, `"3"`）
-  - `domain_category`：領域類別（slug 格式，例如 `"nature-main-lesson"`, `"arts"`）
-  - `teacher_name`：教師姓名（slug 格式，例如 `"wang-wan-ting"`）
+  - `subject`：主題領域 slug（`language`、`nature`、`arts`、`social`、`math`、`physical-education`、`counseling`、`special-education`、`other`）
+  - `format`：教學型態 slug（`main-lesson`、`specialist`、`elective`、`class-drama`）
+  - `teacher_name`：教師姓名（例如 `"王琬婷/Wang Wan-Ting"`）
   - 這些值會被 `course-filters.js` 用於動態生成篩選器選項並執行過濾
 - `i18n`：包含所有可翻譯欄位的多語言內容（必須包含 `zh-TW` 和 `en-US`）
   - 所有顯示給使用者的文字都應放在 `i18n` 物件中
@@ -233,19 +236,17 @@ course-site-starter/
 ### 同步腳本工作流程
 
 **腳本執行步驟：**
-1. 備份同步前的 `course-configs/course_*.json` → `course-original/course_*.json.orig`
+1. 首次同步時備份 `course-configs/course_*.json` → `course-original/course_*.json.orig`（備份已存在就不會更新）
 2. 從 Drive 抓取檔案清單（圖片、音檔、文件）
 3. 將結果寫入 `material.*[].items` 與 `docs.*`（包含 `content`、`downloadUrl`、`lastSynced`）
 4. **自動提取 PDF 文字內容**（v2025.11 新增）：
    - 偵測 `worksheet`、`syllabus`、`play_scripts`、`sheet_music` 中的 PDF 檔案
    - 使用 `pdf-parse@1.1.1` 提取文字（支援原生 PDF）
-   - 使用 Drive API 匯出文字（支援 Google Docs 格式）
+   - `material` 中的 Google Docs 不會提取文字；需要全文時請改用 PDF，或放在 `docs.*`
    - 文字快取儲存於 `src/_data/pdf-text-cache/{course-slug}.json`
    - 建置時自動載入並包含於 `llms-full.txt`
 
-> **提示**：`.orig` 只是備份，請勿提交；主要 JSON 檔案保存乾淨的課程元數據，提交前務必還原。
-> 若圖片無法顯示，請檢查 Drive 檔案/資料夾權限設為「知道連結的任何人可檢視」。
-需要保留 `material` / `docs` 的同步結果。
+> **提示**：請先提交 JSON 的編輯再同步，測試後捨棄同步結果（見「Git 工作流程」）。
 > 若圖片無法顯示，請檢查 Drive 檔案或資料夾權限是否為「知道連結的任何人可檢視」。
 
 ### PDF 文字提取
@@ -254,7 +255,7 @@ course-site-starter/
 
 **支援格式：**
 - ✅ 原生 PDF 檔案（使用 `pdf-parse` 函式庫下載並解析）
-- ✅ Google Docs 格式（使用 Drive API `/export` 端點快速匯出）
+- ❌ `material` 中的 Google Docs：只列出連結，不提取文字
 - ⚠️ 掃描型 PDF（無文字層）無法提取，需使用 OCR
 
 **架構設計：**
@@ -269,7 +270,7 @@ course_*.json            pdf-text-cache/*.json       llms-full.txt
 3. `pdfTextCache.js` 在建置時載入快取（可選）
    - 標準建置：自動載入快取
    - 快速開發模式：跳過快取 (`SKIP_PDF_CACHE=1`)
-4. `src/ai-discovery/llms-full.njk` 將文字合併至 `pdfText` 欄位
+4. `src/ai-discovery/llms-full.njk` 將文字接在對應的素材項目之後
 5. AI 工具可透過 `llms-full.txt` 直接讀取 PDF 內容
 
 **效能最佳化：**
@@ -346,7 +347,13 @@ course_*.json            pdf-text-cache/*.json       llms-full.txt
        'zh-TW': '繁體中文',
        'en-US': 'English',
        'ja-JP': '日本語'  // 新增語言標籤
-     }
+     },
+     htmlLang: {
+       'zh-TW': 'zh-Hant',
+       'en-US': 'en-US',
+       'ja-JP': 'ja'  // 新增 <html lang> 值
+     },
+     langSpecificPages: ['/ai-guide/']
    };
    ```
 
@@ -400,7 +407,7 @@ course_*.json            pdf-text-cache/*.json       llms-full.txt
 ## 🔎 搜尋與篩選
 
 - **Pagefind 站內搜尋**：搜尋頁面文字（首頁／課程主頁等）。
-  - **開發模式（npm run dev）**：自動偵測本機 `/pagefind/*` 是否存在；沒有就改用 **CDN**，避免 404/MIME 錯誤。
+  - **開發模式**：`npm run dev` 不會建立索引。測試搜尋前請先執行 `npm run build`；本機沒有 `/pagefind/*` 時只會從 **CDN** 載入搜尋介面，沒有索引可查。
   - **正式部署**：`npm run deploy` 會建立索引到 `_site/pagefind/*`。
 
 - **相簿快速篩選**（相簿頁右上角輸入框）：
@@ -409,11 +416,11 @@ course_*.json            pdf-text-cache/*.json       llms-full.txt
 
 ### Pagefind 多語言搜尋實作
 
-本站實作**單一多語言索引**，支援中英文混合搜尋：
+Pagefind 依每頁的 `<html lang>` 分語言建立索引：
 
 **技術架構：**
-1. **強制語言索引**
-   使用 `--force-language zh` 將所有內容索引至單一語言索引。
+1. **分語言索引**
+   建置時自動偵測語言，目前產生 `zh-hant`（含所有課程頁）與 `en-us` 兩個索引。
 
 2. **隱藏英文元數據** 
    在視覺上隱藏但語意上可讀的 `<div lang="en-US">` 中嵌入課程英文內容（標題／學期／領域／教師／簡介），確保英文關鍵字可被索引。
@@ -444,8 +451,7 @@ course_*.json            pdf-text-cache/*.json       llms-full.txt
 | **結構化資料** | JSON-LD Schema.org (`@type: "Course"`) | 機器理解課程內容 |
 | **AI 索引** | `/llms-full.txt` - 完整課程目錄 | 程式化存取 |
 | **課程摘要** | 每頁 2-3 句簡介 | 快速理解內容 |
-| **精確連結** | 內容區塊 ID: `#unit-2-lesson-3` | 精準引用 |
-| **更新追蹤** | `/feed.json` - ISO 時間戳 | 偵測內容變更 |
+| **更新追蹤** | `/feed.json` - 每次建置的 ISO 時間戳 | 得知最近建置時間（無法判斷哪些內容有變更） |
 | **AI 探索索引** | `/llms.txt` - 機器可讀的課程探索索引（Markdown；含 `/en-US/llms.txt`） | AI 工具探索入口 |
 
 ### AI 可存取的內容
@@ -455,16 +461,15 @@ course_*.json            pdf-text-cache/*.json       llms-full.txt
    - 教學目標、課程簡介、教師介紹
    - 工作本、黑板畫、照片等視覺教材描述
 
-2. **結構化資料**（JSON 格式）
-   - `/_data/course-configs/course_*.json` - 課程元資料
+2. **機器可讀檔案**
    - `/llms-full.txt` - 完整課程索引（包含 Google Docs 文字內容）
-   - `/feed.json` - 更新時間軸
+   - `/feed.json` - 課程清單與建置時間
 
 3. **PDF 文字提取**
    - **原生 PDF 支援**：使用 `pdf-parse@1.1.1` 自動提取文字內容
-   - **Google Docs 支援**：透過 Drive API 快速匯出純文字
+   - **Google Docs**：只有 `docs.*` 的 `course_description`、`story`、`play_script`、`course_innovation` 會收錄全文
    - **分離式快取**：提取的文字儲存於 `src/_data/pdf-text-cache/`
-   - **AI 整合**：完整文字內容包含於 `llms-full.txt` 的 `pdfText` 欄位
+   - **AI 整合**：完整文字內容包含於 `llms-full.txt`
    - **GitHub Actions 相容**：無原生相依套件，CI/CD 自動執行
    - **限制**：掃描型 PDF（無文字層）無法提取，需使用 OCR
 
@@ -517,16 +522,10 @@ npm run dev
 # 建議日常開發使用，速度快 60-98%
 npm run dev:fast
 
-# 只建置靜態檔（_site）- 含驗證
+# 完整建置：驗證 + 靜態檔（_site）+ 搜尋索引
 npm run build
 
-# 只建置搜尋索引（需先執行 build）
-npm run build:search
-
-# 完整建置（靜態檔 + 搜尋索引）
-npm run build:full
-
-# 部署（等同於 build:full）
+# 部署（等同於 build）
 npm run deploy
 ```
 
@@ -541,24 +540,24 @@ npm run dev:fast
 # 修改 .njk 模板、course JSON、CSS、JS 等
 # 瀏覽器自動重新載入
 
-# 提交前完整驗證
-npm run build:full
+# 發 PR 前完整驗證
+bash .claude/validate.sh
 ```
 
 **效能對比：**
 | 指令 | 初次建置 | 檔案修改後 | 搜尋功能 | 適用場景 |
 |------|---------|-----------|---------|---------|
-| `npm run dev` | ~45s | ~45s | ✅ 有 | 測試搜尋功能 |
+| `npm run dev` | ~45s | ~45s | ⚠️ 需先 `npm run build` | 測試 AI 索引（含 PDF 快取） |
 | `npm run dev:fast` | ~18s | <1s | ❌ 無 | **日常開發（推薦）** |
-| `npm run build:full` | ~45s | - | ✅ 有 | 部署前驗證 |
+| `npm run build` | ~45s | - | ✅ 有 | 部署前驗證 |
 
 **注意事項：**
 - `dev:fast` 使用增量建置 (`--incremental`)，只重建變更的檔案
 - `dev:fast` 跳過 PDF 文字快取載入 (`SKIP_PDF_CACHE=1`)，節省記憶體與 I/O
   - PDF 快取僅用於 `/llms-full.txt` 生成
   - 若需測試 AI 索引，使用 `npm run dev` 或 `npm run build`
-- `dev:fast` 不會建立搜尋索引，如需測試 Pagefind 搜尋請使用 `npm run dev`
-- 提交前務必執行 `npm run build:full` 確保驗證通過且搜尋索引正常
+- `dev` 與 `dev:fast` 都不會建立搜尋索引，如需測試 Pagefind 搜尋請先執行 `npm run build`
+- 發 PR 前務必執行 `bash .claude/validate.sh`（見「合併前檢查清單」）
 
 ---
 
@@ -571,8 +570,8 @@ npm run build:full
 2) 設定 Pages：Settings → Pages → Source = **Branch: gh-pages / Root**。
 3) 網址：`https://<你的帳號>.github.io/<repo-name>/`（本 repo 為 `/course-site-starter/`）。
 
-> 若要在 CI 內同步 Drive（可選）：在 repo **Settings → Secrets → Actions** 建立 `GOOGLE_API_KEY`，
-> 並解除 workflow 內對 `sync:drive` 步驟的註解。
+> 若要在 CI 內同步 Drive（可選）：在 repo **Settings → Secrets → Actions** 建立 `GOOGLE_API_KEY`。
+> workflow 偵測到金鑰就會同步，沒有金鑰則略過。
 
 ### 方案 B：本機建置後推到 `gh-pages` 分支
 ```bash
@@ -588,7 +587,7 @@ git subtree push --prefix _site origin gh-pages
 - 站名／頁尾資訊：`src/_data/site.json`  
 - 版頭導覽／Pagefind 載入策略：`src/_includes/layouts/base.njk`（內建動態載入）  
 - 主視覺色彩與元件微調：`public/css/site.css`  
-- 課程導覽元件：`src/_includes/components/course_nav.njk`  
+- 課程導覽元件：`src/_includes/components/course-breadcrumb.njk`  
 - 相簿元件：`src/_includes/components/drive.njk`  
 - Lightbox 與篩選：`public/js/gallery.js`
 
@@ -598,12 +597,11 @@ git subtree push --prefix _site origin gh-pages
 
 ### 環境變數設定
 
-建立 `.env` 檔案（不會被 git 追蹤）：
+可將變數記在 `.env`（不會被 git 追蹤）。專案不會自動載入此檔，執行時需自行帶入，例如 `GOOGLE_API_KEY=你的金鑰 npm run sync:drive`：
 
 ```bash
 # Google Drive API Key for localhost development
 GOOGLE_API_KEY=your_google_api_key_here
-GOOGLE_FORM_ID=your_google_form_id_here
 
 # Environment settings
 NODE_ENV=development
@@ -613,25 +611,27 @@ ELEVENTY_BASE=/
 ### Git 工作流程
 
 專案 `.gitignore` 已排除：
-- `*.orig` - 同步腳本的備份檔案（乾淨課程 JSON）
+- `src/_data/course-original/` - 同步腳本的 `.orig` 備份
 - `.env*` - 環境變數（API 金鑰）
 - `_site/` - 建置輸出
 
 **核心原則：**
 - Git 僅追蹤**同步之前的 `course-configs/course_*.json`**（無 Drive 同步內容）
 - 同步腳本覆寫 JSON 供本地測試
-- `src/_data/course-original/*.orig` 儲存無同步內容版本
+- `src/_data/course-original/*.orig` 只在首次同步時建立，之後不會更新，**請勿用來還原**：會覆蓋之後的所有編輯
 
 **提交流程：**
 ```bash
-# 測試完成後，還原乾淨版本（使用 .orig 作為來源）
-for file in src/_data/course-original/course_*.json.orig; do
-  cp "$file" "src/_data/course-configs/$(basename "${file%.orig}")"
-done
-
-# 提交
-git add .
+# 1. 同步前，先提交課程 JSON 的編輯
+git add src/_data/course-configs/
 git commit -m "your message"
+
+# 2. 同步並在本機測試
+GOOGLE_API_KEY=你的金鑰 npm run sync:drive
+
+# 3. 捨棄同步寫入的內容（未提交的編輯也會一併捨棄）
+git restore src/_data/course-configs/
+
 git push
 ```
 
@@ -654,15 +654,16 @@ cp src/_data/course-configs/course_template.json src/_data/course-configs/course
 
 ### 步驟 2：編輯課程元數據
 
-編輯新建的 JSON 檔案，填入以下**必填欄位**。詳細欄位說明請參考「🗂️ 資料結構（`course_*.json`）」章節。
+編輯新建的 JSON 檔案，填入以下欄位。沒有的素材或文件請刪除整個項目：`id` 空白或格式不符時，`npm run validate` 會失敗。詳細欄位說明請參考「🗂️ 資料結構（`course_*.json`）」章節。
 
 ```json
 {
-  "slug": "3b-myclass-114-spring",           // 網址路徑（小寫、連字號）
+  "slug": "3b-myclass-114-spring",
   "metadata": {
-    "grade_level": "3",                      // 年級編號（數字字串，用於課程索引頁篩選）
-    "domain_category": "nature-main-lesson", // 領域類別（slug 格式，用於課程索引頁篩選）
-    "teacher_name": "wang-wan-ting"          // 教師姓名（slug 格式，用於課程索引頁篩選）
+    "grade_level": "3",
+    "subject": "nature",
+    "format": "main-lesson",
+    "teacher_name": "王琬婷/Wang Wan-Ting"
   },
   "i18n": {
     "zh-TW": {
@@ -694,31 +695,31 @@ cp src/_data/course-configs/course_template.json src/_data/course-configs/course
   },
   "material": {
     "workbook_photos": [
-      { "type": "drive-folder", "id": "", "title": "工作本成果" }
+      { "type": "drive-folder", "id": "FOLDER_ID", "title": "工作本成果" }
     ],
     "blackboard": [
-      { "type": "drive-folder", "id": "", "title": "黑板畫" }
+      { "type": "drive-folder", "id": "FOLDER_ID", "title": "黑板畫" }
     ],
     "photos": [
-      { "type": "drive-folder", "id": "", "title": "課程照片" }
+      { "type": "drive-folder", "id": "FOLDER_ID", "title": "課程照片" }
     ],
     "scripts_photos": [
-      { "type": "drive-folder", "id": "", "title": "演出照片" }
+      { "type": "drive-folder", "id": "FOLDER_ID", "title": "演出照片" }
     ],
     "songs_audio": [
-      { "type": "drive-folder", "id": "", "title": "歌曲音檔" }
+      { "type": "drive-folder", "id": "FOLDER_ID", "title": "歌曲音檔" }
     ]
   },
   "docs": {
-    "course_description": { "type": "google-doc", "id": "" },
-    "play_script": { "type": "google-doc", "id": "" },
-    "story": { "type": "google-doc", "id": "" }
+    "course_description": { "type": "google-doc", "id": "DOC_ID" },
+    "play_script": { "type": "google-doc", "id": "DOC_ID" },
+    "story": { "type": "google-doc", "id": "DOC_ID" }
   }
 }
 ```
 
 **⚠️ 重要：**
-- **`metadata` 欄位**：用於課程索引頁的篩選功能（`/courses/`），必須使用 slug 格式。詳細說明請參考「🗂️ 資料結構（`course_*.json`）」章節。
+- **`metadata` 欄位**：用於課程索引頁的篩選功能（`/courses/`），`subject` 與 `format` 必須使用上列 slug。詳細說明請參考「🗂️ 資料結構（`course_*.json`）」章節。
 - **`i18n` 欄位**：所有可翻譯欄位（title、grade、overview 等）**必須**放在此物件內。詳細說明請參考「🗂️ 資料結構（`course_*.json`）」章節。
 - **區別**：`metadata` 是機器可讀的篩選鍵值，`i18n` 是人類可讀的顯示文字
 
@@ -757,7 +758,7 @@ git push
 **重要提醒：**
 - 檔案名稱必須符合 `course_*.json` 格式
 - `slug` 欄位決定網址路徑，必須是唯一值
-- `material.*[].items` 與 `docs.*` 是網站顯示素材所需資料，請保留同步結果
+- 請勿提交同步寫入的 `material.*[].items` 與 `docs.*.content`；CI 部署時會重新同步
 - GitHub Actions 會在部署時重新執行同步腳本
 
 ---
@@ -775,10 +776,10 @@ git push
 
 ## ✅ 合併前檢查清單
 
-1. `GOOGLE_API_KEY=xxx npm run sync:drive`（確保 `material`/`docs` 最新）
-2. `npm run validate`（必須通過，會阻擋 legacy 欄位）
-3. `npm run build`（確認模板與 helper 沒有跑版）
-4. 手動檢視 `/courses/<slug>/` 及對應素材頁面（workbook / photos / songs / videos）
+1. 執行 `bash .claude/validate.sh`，必須通過（包含資料驗證、子路徑建置與輸出檢查）
+2. 手動檢視受變更影響的頁面
+
+只有需要測試 Drive 內容時才執行 `npm run sync:drive`，同步結果請勿提交。
 
 ---
 
@@ -797,14 +798,12 @@ git push
 npm install
 
 # 開發模式
-npm run dev              # 標準開發模式（含搜尋索引）
+npm run dev              # 標準開發模式
 npm run dev:fast         # 快速開發模式（增量建置）
 
 # 建置
-npm run build            # 只建置靜態檔（含驗證）
-npm run build:search     # 只建置搜尋索引
-npm run build:full       # 完整建置（靜態檔 + 搜尋）
-npm run deploy           # 部署（等同於 build:full）
+npm run build            # 完整建置（驗證 + 靜態檔 + 搜尋索引）
+npm run deploy           # 部署（等同於 build）
 
 # 同步與驗證
 GOOGLE_API_KEY=xxx npm run sync:drive  # 同步 Google Drive 素材

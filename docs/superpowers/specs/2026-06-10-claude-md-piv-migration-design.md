@@ -1,6 +1,7 @@
 # Design: CLAUDE.md PIV Migration
 
 **Date:** 2026-06-10
+**Status:** Completed. Kept as a record; `npm run build:full` and the `validate.sh` below are out of date.
 **Goal:** Replace the current bloated `CLAUDE.md` with the lean ai-layer-template structure, adopt the PIV Loop workflow, and migrate detailed rules to reference docs.
 
 ---

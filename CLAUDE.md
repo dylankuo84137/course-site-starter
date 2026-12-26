@@ -6,30 +6,24 @@ prompt starts every session already degraded.
 
 ---
 
-## Smart Zone
+## Sessions and Context
 
-LLMs have two hard limits this project is designed around:
+This project is designed around one hard limit, **amnesia**: clearing context resets the agent
+entirely. Nothing survives a session except what was written to a file.
 
-1. **Context decay** — an agent does its best work in roughly the first ~100k tokens of a
-   session. Past that, attention relationships overload and decisions get sloppy. A larger
-   context window does not fix this; it only buys more *dumb zone*.
-2. **Amnesia** — clearing context resets the agent entirely. Nothing survives a session
-   except what was written to a file.
-
-The working rules that follow from this:
+The working rules:
 
 - **One job per session.** Plan, implement, and review are separate sessions (see
   [PIV Loop](#piv-loop)). Don't review code in the same session that wrote it — the
   reviewer would be a dumber version of the implementer.
 - **Prefer `/clear` over compaction.** Clearing returns you to a known baseline. Compaction
   leaves sediment that destabilizes later behavior. Re-prime from files instead.
-- **Offload research to sub-agents.** Codebase exploration can burn hundreds of thousands
-  of tokens. Delegate it; pull back only the summary so the main context stays in the
-  smart zone.
+- **Offload wide research to sub-agents.** When exploration spans many files or modules and
+  you need only the conclusion, delegate it and pull back the summary, so the main context
+  stays on the task. Do a lookup you can finish in a few reads yourself: a sub-agent
+  has to re-read what it needs, and you then read its report.
 - **Files are the only durable memory.** The handoff between sessions is a written
   artifact (a plan, a report), never the agent's recollection.
-- **Watch your own budget.** If a task is pushing you past the smart zone mid-build, write
-  a checkpoint file describing remaining work and stop cleanly rather than degrading.
 
 ## PIV Loop
 
@@ -114,7 +108,7 @@ experiment, never from docs or reasoning alone.
 - **Do-not:**
   1. Absolute paths — always `{{ '/path' | url }}` (see `docs/development/base-path.md`)
   2. Direct `course.material` / `course.docs` access — use `materialHelpers` (see `docs/development/material-system.md`)
-  3. Direct i18n field access — use `i18nMacro.cf(course, field, lang)` (see `docs/development/i18n-architecture.md`)
+  3. Direct i18n field access — use `i18nMacro.cf()` (HTML), `i18nMacro.cfRaw()` (plain text), or `courseHelpers.getI18nField()` (arrays, or JS/filters that need the raw value), each called as `(course, field, lang)` (see `docs/development/i18n-architecture.md`)
   4. Translatable fields at JSON root — `i18n` object only
   5. Legacy keys: `drive_folders`, `google_docs`, `files.*`, `youtube_videos`
   6. `defer` on `lang-dynamic.js` — causes FOUC

@@ -1,6 +1,6 @@
 # CLAUDE.md PIV Migration Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Status: completed. Kept as a record; do not execute.** The embedded `CLAUDE.md` text, `npm run build:full` and `metadata.tags` below are out of date. Current versions: `CLAUDE.md`, `docs/development/`, `.claude/validate.sh`.
 
 **Goal:** Replace the bloated `CLAUDE.md` with the lean ai-layer-template structure, adopt PIV Loop workflow, migrate detailed rules to reference docs, and create full PIV infrastructure.
 

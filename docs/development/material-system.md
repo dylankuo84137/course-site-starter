@@ -13,12 +13,12 @@ Materials live under `course.material` (media assets) and `course.docs` (text do
     "workbook_photos": [
       { "type": "drive-folder", "id": "folder-id", "items": [] }
     ],
-    "songs": [
+    "songs_audio": [
       { "type": "drive-folder", "id": "folder-id", "items": [] }
     ]
   },
   "docs": {
-    "syllabus": {
+    "course_description": {
       "type": "google-doc",
       "id": "doc-id",
       "content": "",
@@ -35,6 +35,7 @@ Materials live under `course.material` (media assets) and `course.docs` (text do
 |------|-------------|
 | `drive-folder` | Google Drive folder — items populated by `fetch-drive.mjs` sync |
 | `drive-file` | Single Google Drive file |
+| `pdf` | Single Google Drive PDF, handled like `drive-file`; the validator does not check its `id` |
 | `manual` | Manually specified file/link |
 | `youtube` | YouTube video (id field holds video ID) |
 | `google-doc` | Google Doc — content synced via `fetch-drive.mjs` into `docs.*` entries |
@@ -45,7 +46,7 @@ Use `materialHelpers` (available as a global in all templates):
 
 ```nunjucks
 {# Check if a material section exists before rendering #}
-{% if materialHelpers.hasMaterial(course, 'songs') %}
+{% if materialHelpers.hasMaterial(course, 'songs_audio') %}
   {# ... render songs ... #}
 {% endif %}
 
@@ -53,10 +54,10 @@ Use `materialHelpers` (available as a global in all templates):
 {% set items = materialHelpers.getMaterialItems(course, 'workbook_photos') %}
 
 {# Get a doc #}
-{% set syllabus = materialHelpers.getDoc(course, 'syllabus') %}
+{% set storyDoc = materialHelpers.getDoc(course, 'story') %}
 ```
 
-Never access `course.material.songs` or `course.docs.syllabus` directly — the helpers
+Never access `course.material.songs_audio` or `course.docs.story` directly — the helpers
 handle missing sections, type normalization, and schema changes.
 
 ## Legacy Keys (Blocked)

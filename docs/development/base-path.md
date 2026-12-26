@@ -20,9 +20,9 @@ pathPrefix: process.env.ELEVENTY_BASE || '/'
 <a href="/courses/2a">Link</a>
 ```
 
-Test subpath correctness before every commit:
+Before opening a PR, run the gate. It builds with the subpath and fails on absolute-path leaks:
 ```bash
-ELEVENTY_BASE="/course-site-starter/" npm run build
+bash .claude/validate.sh
 ```
 
 ### Locale-aware URL variables
@@ -39,7 +39,7 @@ The `| url` pipe applies to the resolved string (correct parenthesization is ess
 
 ## Drive Integration
 
-- Auto-tag images from filenames: grade/semester/unit/domain + `[tag]`/`#tag` notation
+- Auto-tag Drive items: grade, semester, unit and domain come from the course JSON; `[tag]`/`#tag` notation comes from the filename
 - Sync script (`scripts/sync/fetch-drive.mjs`) only mutates JSON — never templates
 - Handle Drive shortcuts by resolving target file ID (not the shortcut ID)
 - Fail gracefully in CI: warn on sync errors, never block the build
@@ -55,7 +55,7 @@ The `| url` pipe applies to the resolved string (correct parenthesization is ess
 **Search (Pagefind):**
 - Build index: built automatically by the `postbuild` hook on `npm run build` (no separate step, no `--force-language`)
 - Runtime: load from local index first, CDN fallback if index missing
-- `npm run dev:fast` skips indexing — use `npm run dev` to test search
+- Neither `npm run dev` nor `npm run dev:fast` builds the index. Run `npm run build` to create or refresh it before testing search
 
 ## AI Accessibility
 
@@ -69,8 +69,8 @@ Goal: make all content machine-readable for AI tools (NotebookLM, ChatGPT, Claud
 - Meaningful alt text describing educational content (not just "photo")
 
 **Metadata:**
-- JSON-LD schema on all course pages (`@type: "Course"`)
-- Required fields: `name`, `description`, `provider`, `teaches`, `educationalLevel`, `learningObjectives` (array)
+- JSON-LD schema on each course home page (`@type: "Course"`), built by the `jsonLD` filter in `.eleventy.js`
+- Required fields: `name`, `description`, `provider`, `educationalLevel`, `teaches` (the course's `learningObjectives`, or its `unit` when it has none)
 - `<meta name="description">` with 2-3 sentence summary
 
 **Machine-readable endpoints (already built):**
