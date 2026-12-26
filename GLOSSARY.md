@@ -82,8 +82,7 @@ Each type becomes one 11ty page per Course via pagination (route `/courses/{slug
 so a Course Page names the **type/slot**, not the per-Course instance or the runtime `page`
 object. A Course Page appears only when its backing content exists — its Material category
 and/or Doc — so it may be Material-backed, Doc-backed, or a composite.
-_Avoid_: tab, section; conflating with the 11ty `page` runtime global (never shadow it —
-see the nav descriptor)
+_Avoid_: tab, section; conflating with the 11ty `page` runtime global (never shadow it)
 
 ### Innovation
 
@@ -125,14 +124,15 @@ directly in a template:
 - `cf()` — scalar fields in HTML sinks (Nunjucks-escaped).
 - `cfRaw()` — scalar fields in plain-text / Markdown sinks (un-escaped).
 - `getI18nField()` (in `courseHelpers.js`) — **structured** fields, where a string-rendering
-  macro can't return the raw value to iterate over.
+  macro can't return the raw value to iterate over; also JS and filters that need a raw value.
 
 All three share **one fallback semantic**: a value that is absent *or empty* (`null`, empty
 string, or empty array) means "not authored in this locale" and falls back to the zh-TW
 canonical — the same rule for scalar and structured fields. Since a Course Field is always
 text, "empty" is fully defined by those cases; there is deliberately no numeric/boolean field
-for a falsy `0`/`false` to misfire on. (`Tags` are the exception: per-language, no fallback —
-see Tags.)
+for a falsy `0`/`false` to misfire on. Not yet true of `getI18nField()`: until #26 lands it falls
+back only on `undefined`, so an explicit `null`, empty string, or empty array is returned as is.
+(`Tags` are the exception: per-language, no fallback — see Tags.)
 _Avoid_: direct `course.i18n[...]` access outside the resolver family; calling these "UI strings"
 
 **Translation Hook**:
@@ -140,10 +140,11 @@ Any `data-*` DOM attribute a template puts on an element so the client-side runt
 (`lang-dynamic.js` / `course-filters.js`) localize it *after load*. The `data-i18n*` family
 substitutes text or attributes (the value names the i18n key or Course Field to apply);
 `data-lang-only` controls visibility by locale (value is a comma-separated locale list, no text
-substitution). The full set of legal hooks is the **Translation Hook contract**, pinned in a
-registry. A build-time validator enforces the `data-i18n*` subset — a typo'd or orphaned
-`data-i18n*` hook fails the build instead of failing silently. `data-lang-only` is registered
-for documentation but not emit-enforced (its naming falls outside `data-i18n*`).
+substitution). The full set of legal hooks is the **Translation Hook contract**. It is not yet
+pinned or enforced: a registry, and a build-time validator for the `data-i18n*` subset, are planned
+in #29. `data-lang-only` will be registered for documentation but not emit-enforced (its naming falls
+outside `data-i18n*`). Until then a typo'd or orphaned `data-i18n*` hook fails silently, so check each new hook
+against the code that reads it.
 _Avoid_: data attribute, i18n tag, translation marker
 
 ### Community

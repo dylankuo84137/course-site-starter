@@ -1,5 +1,5 @@
 ---
-status: accepted (planned)
+status: accepted (implemented)
 ---
 
 # `.claude/validate.sh` is a correctness gate, not a build smoke test

@@ -1,6 +1,6 @@
 # Project Directory Structure
 
-This document describes the current organized directory structure after restructuring for improved maintainability.
+This document describes the project's directory structure.
 
 ## Overview
 
@@ -16,7 +16,7 @@ Root Level:
 
 src/
 ├── _data/
-│   ├── course-configs/             # Course JSON files (NEW)
+│   ├── course-configs/             # Course JSON files
 │   │   ├── course_2a_nenggao_113_summer.json
 │   │   ├── course_3a_sunshot_113_summer.json
 │   │   └── course_template.json    # Template for new courses
@@ -24,22 +24,26 @@ src/
 │   │   ├── zh-TW.json             # Traditional Chinese translations
 │   │   └── en-US.json             # English translations
 │   ├── coursesList.js              # Dynamic course list generator
-│   ├── courseValidation.js         # Build-time validation (NEW)
-│   ├── course-validator.js         # Validation logic (NEW)
+│   ├── course-validator.js         # Validation logic
+│   ├── courseHelpers.js            # getI18nField() for structured course fields
+│   ├── courseInnovations.js        # Innovation essay loader
+│   ├── materialHelpers.js          # Material / Doc access helpers
+│   ├── pdfTextCache.js             # PDF text cache loader
+│   ├── tagHelpers.js               # Per-language tag access
 │   ├── i18n.js                     # i18n utilities
 │   ├── locale.js                   # Locale detection
 │   └── site.json                   # Site metadata
 ├── _includes/
 │   ├── components/                 # Reusable UI components
-│   │   ├── course-breadcrumb.njk   # Course navigation (NEW)
-│   │   ├── course_nav.njk          # Legacy navigation
+│   │   ├── course-breadcrumb.njk   # Course navigation
+│   │   ├── course_nav.njk          # Unused; course-breadcrumb.njk replaces it
 │   │   ├── drive.njk               # Google Drive integration
 │   │   └── lang_switcher.njk       # Language switching
 │   ├── layouts/                    # Page layouts
 │   │   └── base.njk               # Base layout template
 │   └── macros/                     # Template utilities
 │       ├── i18n.njk               # i18n helper macros
-│       └── utility-filters.njk     # Utility filters (NEW)
+│       └── utility-filters.njk     # Utility filters
 ├── courses/                        # Course page templates
 ├── zh-TW/                         # Traditional Chinese pages
 ├── en-US/                         # English pages
@@ -51,26 +55,14 @@ scripts/
 ├── migration/                      # Data migration scripts
 │   └── migrate-material-schema.mjs # Schema migration tool
 └── validation/                     # Validation scripts
-    └── validate-courses.js         # Course validation script
+    ├── validate-courses.js         # Course validation script
+    └── validate-innovations.js     # Innovation file validation script
 
 public/                             # Static assets
 ├── css/
 ├── images/
 └── js/
 ```
-
-## Migration Notes
-
-### Files Updated for New Structure
-1. `src/_data/coursesList.js` - Updated to read from `course-configs/` subdirectory
-2. `src/_data/course-validator.js` - Updated validation paths
-3. `scripts/sync/fetch-drive.mjs` - Updated to work with `course-configs/` subdirectory
-4. All course template files - Updated to use new navigation component
-
-### Backward Compatibility
-- All existing functionality preserved
-- Course URLs and page structure unchanged
-- Build process remains the same for end users
 
 ## Working with Course Data
 
@@ -92,17 +84,18 @@ npm run build                 # Includes automatic validation
 npm run sync:drive           # Sync content from Google Drive
 ```
 
-The sync script automatically works with the new course directory structure.
+The sync script reads and writes the course files in `src/_data/course-configs/`.
 
 ### Course JSON Quick Reference
 - Place all course files inside `src/_data/course-configs/`.
 - `material.*` holds arrays of resources. Supported `type` values:
   - `drive-folder`: stores a Google Drive folder ID. The sync script replaces `items` with the folder's files (each file includes `id`, `name`, `mimeType`, `tags`, preview/download URLs, etc.).
   - `drive-file`: tracks a single Drive asset such as PDFs or sheet music.
+  - `pdf`: a single Drive PDF, handled like `drive-file`; the validator does not check its `id`.
   - `manual`: use when you want to maintain `items` by hand (sync will not override).
   - `youtube`: list of `{ id, title }` entries for embedded videos.
 - `docs.*` centralizes Google Docs IDs. Each entry should specify `{ type: "google-doc", id: "..." }`. The sync task fills `content`, `downloadUrl`, and `lastSynced`.
-- Legacy keys (`drive_folders`, `google_docs`, `files.*`, `youtube_videos`, root-level `tags`) are now **blocked** by `npm run validate`.
+- Legacy keys (`drive_folders`, `google_docs`, `files.*`, `youtube_videos`, root-level `tags`) are **blocked** by `npm run validate`.
 
 ### Template Helpers for Material / Docs
 `src/_data/materialHelpers.js` exposes common helpers across Nunjucks templates:
@@ -119,26 +112,7 @@ Always prefer these helpers over manual traversal so templates stay consistent w
 ### Verification Checklist
 Before opening a PR or merging:
 
-1. `GOOGLE_API_KEY=... npm run sync:drive`
-2. `npm run validate`
-3. `npm run build`
-4. Spot check `/courses/<slug>/` and key material pages (workbook/photos/songs/videos)
+1. Run `bash .claude/validate.sh`. It must pass.
+2. Open the pages your change affects.
 
-## Benefits of New Structure
-
-1. **Maintainability**: Clear organization makes code easier to maintain
-2. **Scalability**: Easy to add new courses and components
-3. **Validation**: Built-in data integrity checks
-4. **Consistency**: Standardized patterns across all course data
-5. **Development Experience**: Better tooling and error detection
-
-## Future Enhancements
-
-The new structure supports future improvements:
-- Environment-specific configuration (`env.js`)
-- Enhanced search interface components
-- Additional validation rules
-- Automated course generation tools
-- Multi-tenant course management
-
-This structure follows best practices for static site generation and provides a solid foundation for continued development.
+Run `npm run sync:drive` only when you need to test Drive content, and don't commit what it writes.

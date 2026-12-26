@@ -10,7 +10,7 @@ Core Generation Files
     - Documents: Google Doc prose via materialHelpers.getDoc (course_description, story, play_script, course_innovation)
     - Materials: catalog via materialHelpers.getMaterialItems (all material keys)
     - PDF text: inlines pdfTextCache text for PDF items
-    - Uses cfRaw() for plain-text safe output (Do-not #8), | url for links (Do-not #1), materialHelpers for all material/doc access (Do-not #2)
+    - Uses cfRaw() for plain-text safe output (Do-not #3), | url for links (Do-not #1), materialHelpers for all material/doc access (Do-not #2)
   - Note: file name is "ai-index-core-generation-files.md" — a rename to "llms-full-core-generation-files.md" is optional but was not done to avoid churn
 
   2. src/_data/pdfTextCache.js (Data Loader)
@@ -24,7 +24,7 @@ Core Generation Files
 
   - Purpose: Syncs Google Drive content and extracts PDF text
   - PDF extraction (lines 117-188):
-    - Google Docs: Uses Drive API export to plain text (fast)
+    - Google Docs: not extracted; syncMaterial() passes only application/pdf items to extractPdfText()
     - Native PDFs: Uses pdf-parse library to extract text (downloads file)
     - Handles scanned PDFs gracefully (warns if no text layer)
   - Caching (lines 194-220):
@@ -67,7 +67,7 @@ Core Generation Files
 
   - PDF cache loading: ~2-5s for large courses (358KB cache)
   - Skipping cache: Saves build time but omits pdfText from llms-full.txt
-  - Fast mode: Use dev:fast for development, run build:full before committing
+  - Fast mode: Use dev:fast for development, run npm run build before committing
 
   The /llms-full.txt file is generated at src/ai-discovery/llms-full.njk with permalink
   /llms-full.txt (zh-TW) and /en-US/llms-full.txt (en-US).

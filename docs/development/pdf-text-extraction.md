@@ -8,7 +8,7 @@ This system automatically extracts text from PDF documents during the Drive sync
 
 **Implementation Details:**
 - **Library:** `pdf-parse@1.1.1` (stable version with simple function API)
-- **Supported formats:** Native PDFs (text-based) + Google Docs
+- **Supported formats:** Native PDFs (text-based). Google Docs filed under `material` are listed in `llms-full.txt`, but their text is not extracted
 - **GitHub Actions compatible:** No native dependencies required
 - **Tested:** 3 PDFs successfully extracted (51,830 total characters from 64 pages)
 - **Impact:** llms-full.txt size increased significantly when pdfText is included
@@ -79,7 +79,7 @@ scripts/
 **Function:** `extractPdfText(pdfId, pdfName)`
 
 - Checks file type via Drive API metadata endpoint
-- **Method 1 - Google Docs**: Uses Drive API `/export?mimeType=text/plain` (fast, no download)
+- **Method 1 - Google Docs**: Uses Drive API `/export?mimeType=text/plain` (fast, no download). `syncMaterial()` never reaches this path: it calls the function only for items whose `mimeType` is `application/pdf`
 - **Method 2 - Native PDFs**: Downloads PDF binary and extracts text using `pdf-parse v1.1.1`
 - Returns extracted text or null if extraction fails
 
@@ -151,7 +151,7 @@ The `/export` endpoint is designed for **Google Workspace file format conversion
 
 ### Solutions
 
-#### ✅ Option 2: Use External PDF Library (IMPLEMENTED)
+#### Current approach: external PDF library
 
 **Status:** Currently implemented and working in production.
 
@@ -193,7 +193,6 @@ async function extractPdfText(pdfId, pdfName) {
 - ✅ Works with native PDFs (text-based)
 - ✅ No manual conversion required
 - ✅ Works in GitHub Actions (no native dependencies)
-- ✅ Dual support for Google Docs and PDFs
 
 **Cons:**
 - ⚠️ Downloads entire PDF (slower than API export)
@@ -204,25 +203,7 @@ async function extractPdfText(pdfId, pdfName) {
 - Font loading warnings (non-critical, doesn't affect extraction)
 - Scanned PDFs without embedded text will return empty results
 
-#### Option 1: Convert PDFs to Google Docs (Alternative)
-
-**Steps:**
-1. In Google Drive, right-click the PDF
-2. Select "Open with" → "Google Docs"
-3. File → Save (or it auto-saves as Google Doc)
-4. The document is now `application/vnd.google-apps.document`
-5. Next CI run will extract text automatically using API export
-
-**Pros:**
-- No code changes needed
-- Text extraction is instant (no download)
-
-**Cons:**
-- Manual conversion required
-- Formatting may be lost
-- Not suitable for scanned PDFs
-
-#### Option 3: Google Cloud Vision API OCR
+#### Alternative (not implemented): Google Cloud Vision API OCR
 
 For scanned PDFs or images:
 
@@ -249,15 +230,15 @@ async function extractPdfWithOcr(pdfId) {
 
 ## Testing
 
-### Test with Mock Google Doc
+### Test with a PDF
 
-1. Create a Google Doc in Drive
+1. Upload a text-based PDF to Drive
 2. Add it to a course's `material.worksheet`:
 
 ```json
 {
   "type": "drive-file",
-  "id": "YOUR_GOOGLE_DOC_ID",
+  "id": "YOUR_PDF_FILE_ID",
   "title": "Test Worksheet"
 }
 ```
@@ -322,7 +303,6 @@ npm run sync:drive 2>&1 | grep -E "(PDF|Extracting|Cached)"
 ```
 
 **Success indicators:**
-- `[fetch-drive] ✓ Extracted text from Google Doc: [name] ([size] chars)`
 - `[fetch-drive] ✓ Extracted text from native PDF: [name] ([size] chars, [pages] pages)`
 - `[fetch-drive] Cached PDF text for [course]/[material]/[file]`
 
@@ -343,7 +323,7 @@ npm run sync:drive 2>&1 | grep -E "(PDF|Extracting|Cached)"
 
 ## Best Practices
 
-1. **Use Google Docs for text-heavy materials** (worksheets, syllabi, scripts)
+1. **Use text-based PDFs for text-heavy `material` entries** (worksheets, syllabi, scripts) so their text reaches llms-full.txt
 2. **Keep PDFs for visual-heavy materials** (sheet music, scanned artwork)
 3. **Monitor cache size** - Large text extracts grow llms-full.txt proportionally
 4. **Document source format** in course JSON comments
@@ -398,7 +378,7 @@ const pdfParse = require("pdf-parse");
 
 1. **Scanned PDF without embedded text**
    - pdf-parse can only extract embedded text, not OCR
-   - Solution: Use Google Cloud Vision API or convert to Google Doc
+   - Solution: OCR, such as the Google Cloud Vision API alternative above
 
 2. **Permission issues**
    - Check file sharing settings in Google Drive
@@ -426,5 +406,5 @@ Warning: loadFont - translateFont failed: "UnknownErrorException: Ensure that th
 ## Related Files
 
 - [scripts/sync/fetch-drive.mjs](../../scripts/sync/fetch-drive.mjs) - Extraction logic
-- [src/_data/pdfTextCache.js](../src/_data/pdfTextCache.js) - Cache loader
+- [src/_data/pdfTextCache.js](../../src/_data/pdfTextCache.js) - Cache loader
 - [src/ai-discovery/llms-full.njk](../../src/ai-discovery/llms-full.njk) - Full-payload Markdown template with pdfText
