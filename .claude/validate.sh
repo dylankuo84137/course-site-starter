@@ -11,6 +11,10 @@ if [ -n "$hits" ]; then
 fi
 echo "✅ Layer 2: source grep-lint clean"
 
+# ─── Student privacy: names must never leave the Drive sync ─────────────────
+node --test scripts/sync/student-privacy.test.mjs
+echo "✅ Student-privacy filters hold"
+
 # ─── Single production-faithful build (validators ×1 via prebuild, Pagefind ×1 via postbuild) ──
 ELEVENTY_BASE="/course-site-starter/" npm run build
 

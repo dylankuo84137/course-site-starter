@@ -10,5 +10,5 @@ module.exports = {
     'en-US': 'en-US'
   },
   // Routes that have dedicated localized files instead of relying on client-side rewriting
-  langSpecificPages: ['/ai-guide/']
+  langSpecificPages: []
 };

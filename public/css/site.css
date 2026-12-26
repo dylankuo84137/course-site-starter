@@ -441,7 +441,6 @@ html[data-user-lang="en-US"] .innovation-content[data-lang="en-US"] {
       - Language Switcher
       - Media Players (Audio, Video)
       - Gallery
-      - Embeds (Google Form, CommentBox)
    ========================================================================== */
 
 /**
@@ -1165,32 +1164,6 @@ html[data-user-lang="en-US"] .innovation-content[data-lang="en-US"] {
 .gallery-subfolder-body .gallery-grid {
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 1rem;
-}
-
-
-/**
- * 3.9. Embeds
- * -------------------------------------------------------------------------- */
-
-.google-form-container {
-  background: var(--bg-primary);
-  border: 1px solid var(--border-color);
-  border-radius: 0.5rem;
-  padding: 0;
-  margin: 2rem 0;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-}
-
-.google-form-iframe {
-  width: 100%;
-  min-height: 600px;
-  border: none;
-  border-radius: 0.5rem;
-}
-
-/* CommentBox.io custom styling */
-.commentbox {
-  margin-top: 2rem;
 }
 
 

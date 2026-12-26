@@ -147,13 +147,6 @@ outside `data-i18n*`). Until then a typo'd or orphaned `data-i18n*` hook fails s
 against the code that reads it.
 _Avoid_: data attribute, i18n tag, translation marker
 
-### Community
-
-**Discussion** (留言與交流):
-The site-wide page where visitors submit course materials (via a Google Form) and leave
-comments (via a CommentBox widget). Display label is 留言與交流 / "Comments & Discussions".
-Route: `/discussion/`.
-
 ### Machine-readable Surface
 
 **Discovery Index**:

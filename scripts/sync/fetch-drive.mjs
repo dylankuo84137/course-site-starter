@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { createRequire } from "node:module";
+import { publicFileName, redactRosters } from "./student-privacy.mjs";
 
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
@@ -353,8 +354,9 @@ async function syncMaterialEntry(materialKey, entry, courseTags) {
     try {
       const files = await listFolderFiles(entry.id);
       const mapped = [];
-      for (const f of files) {
-        const item = mapFolderFile(materialKey, f, courseTags);
+      for (const [i, f] of files.entries()) {
+        const name = publicFileName(materialKey, entry, f.name, i);
+        const item = mapFolderFile(materialKey, { ...f, name }, courseTags);
         if (item) mapped.push(item);
       }
       synced.items = mapped;
@@ -429,7 +431,7 @@ async function syncModernDocs(course) {
           ...docEntry,
           name: docContent.name,
           mimeType: docContent.mimeType,
-          content: docContent.content,
+          content: redactRosters(docContent.content),
           lastSynced: docContent.lastUpdated,
           downloadUrl: docContent.downloadUrl
         };
