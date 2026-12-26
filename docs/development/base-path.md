@@ -55,6 +55,7 @@ The `| url` pipe applies to the resolved string (correct parenthesization is ess
 **Search (Pagefind):**
 - Build index: built automatically by the `postbuild` hook on `npm run build` (no separate step, no `--force-language`)
 - Runtime: load from local index first, CDN fallback if index missing
+- Language: both UI languages search the `zh-hant` index (`language` in `__initPagefind`, `base.njk`), because course pages are built only in Chinese with hidden English text. Results show the `title_en` metadata in the English UI
 - Neither `npm run dev` nor `npm run dev:fast` builds the index. Run `npm run build` to create or refresh it before testing search
 
 ## AI Accessibility
