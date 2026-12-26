@@ -22,12 +22,6 @@ eleventyExcludeFromCollections: true
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
-  <url>
-    <loc>{{ site.url }}/discussion/</loc>
-    <lastmod>{{ buildTime }}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.6</priority>
-  </url>
   {%- for course in coursesList -%}
   {%- set docStory = materialHelpers.getDoc(course, 'story') -%}
   {%- set hasPhotos = materialHelpers.hasMaterial(course, 'photos') -%}

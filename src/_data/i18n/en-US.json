@@ -52,9 +52,7 @@
   },
   "nav": {
     "home": "Course Introduction",
-    "courses": "All Courses",
-    "ai_guide": "Application Guide",
-    "discussion": "Comments & Discussions"
+    "courses": "All Courses"
   },
   "course": {
     "grade": "Grade",

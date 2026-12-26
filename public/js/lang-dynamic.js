@@ -24,7 +24,7 @@
   const langSpecificPages = (
     window.__LANG_SPECIFIC_PAGES__ && window.__LANG_SPECIFIC_PAGES__.length
       ? window.__LANG_SPECIFIC_PAGES__
-      : ['/ai-guide/']
+      : []
   ).map(normalizePagePath);
 
   function getSavedLang() {
