@@ -34,6 +34,11 @@
   <meta name="description" content="{{ i18n[currentLang].site.description }}">
   {% endif %}
   <meta name="keywords" content="{{ i18n[currentLang].metadata.keywords }}{% if c %}{% set _ctags = tagHelpers.getCourseTags(c, currentLang) %}{% if _ctags and _ctags.length %}, {{ _ctags | join(', ') }}{% endif %}{% endif %}">
+  {% if c %}
+  {% import "macros/i18n.njk" as i18nMacro %}
+  {# English title for search results; read by processResult in __initPagefind #}
+  <meta data-pagefind-default-meta="title_en[content]" content="{{ i18nMacro.cf(c, 'title', 'en-US') }}">
+  {% endif %}
   <link href="{{ '/css/site.css' | url }}" rel="stylesheet">
 
   <!-- Embed i18n data for client-side language switching -->
@@ -203,12 +208,26 @@
         // Get Pagefind translations for current language
         const pagefindTranslations = window.__I18N_DATA__[savedLang]?.pagefind || {};
 
-        // Create new instance with full translations
-        // Note: Using --force-language zh creates a single multilingual index
-        // This allows both Chinese and English content to be searched together
+        const zhLabels = window.__I18N_DATA__['zh-TW'].course;
+        const enLabels = window.__I18N_DATA__['en-US'].course;
+
+        // Course pages are built once, in Chinese, with their English text hidden inside,
+        // so both UI languages must search the zh-hant index.
         window.__pagefindInstance = new PagefindUI({
           element: "#search",
           showSubResults: true,
+          language: 'zh-hant',
+          processResult: function(result) {
+            const titleEn = result.meta.title_en;
+            // Pagefind lists unknown metadata as a tag under the result
+            delete result.meta.title_en;
+            if (savedLang === 'en-US' && titleEn) {
+              // Sub-pages are titled only by a UI label such as "照片集"
+              const label = Object.keys(zhLabels).find(key => zhLabels[key] === result.meta.title);
+              result.meta.title = label ? titleEn + ' – ' + enLabels[label] : titleEn;
+            }
+            return result;
+          },
           translations: pagefindTranslations
         });
       } catch(e) {
