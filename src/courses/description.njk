@@ -7,14 +7,15 @@ pagination:
 permalink: "/courses/{{ c.slug }}/description/index.html"
 ---
 {% import "components/course-breadcrumb.njk" as breadcrumb with context %}
+{% import "macros/i18n.njk" as i18nMacro %}
 {{ breadcrumb.breadcrumb(c, coursesList, 'description', currentLang, i18n) }}
 
 {% set courseDescriptionDoc = materialHelpers.getDoc(c, 'course_description') %}
 
 <section class="space-y-6">
-  <header>
-    <h1 class="text-2xl md:text-3xl font-semibold">{{ c.title }} - 課程說明</h1>
-    <p class="text-stone-600">{{ c.grade }}・{{ c.semester }}｜{{ c.unit }}｜{{ c.domain }}</p>
+  <header data-course-i18n="{{ c.i18n | json }}">
+    <h1 class="text-2xl md:text-3xl font-semibold"><span data-i18n-course="title">{{ i18nMacro.cf(c, 'title', currentLang) }}</span> - 課程說明</h1>
+    <p class="text-stone-600"><span data-i18n-course="grade">{{ i18nMacro.cf(c, 'grade', currentLang) }}</span>・<span data-i18n-course="semester">{{ i18nMacro.cf(c, 'semester', currentLang) }}</span>｜<span data-i18n-course="unit">{{ i18nMacro.cf(c, 'unit', currentLang) }}</span>｜<span data-i18n-course="domain">{{ i18nMacro.cf(c, 'domain', currentLang) }}</span></p>
   </header>
 
   <article class="prose prose-stone max-w-none">

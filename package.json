@@ -13,7 +13,7 @@
     "sync:drive": "node scripts/sync/fetch-drive.mjs",
     "validate": "node scripts/validation/validate-courses.js && node scripts/validation/validate-innovations.js",
     "validate:innovations": "node scripts/validation/validate-innovations.js",
-    "validate:watch": "npx nodemon --watch src/_data/course_*.json --exec \"npm run validate\""
+    "validate:watch": "npx nodemon --watch src/_data/course-configs --ext json --exec \"npm run validate\""
   },
   "devDependencies": {
     "@11ty/eleventy": "^3.0.0",
