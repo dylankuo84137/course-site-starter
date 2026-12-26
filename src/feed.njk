@@ -2,6 +2,7 @@
 permalink: /feed.json
 eleventyExcludeFromCollections: true
 ---
+{%- import "macros/i18n.njk" as i18nMacro -%}
 {
   "version": "https://jsonfeed.org/version/1.1",
   "title": "{{ site.title }} - Course Updates",
@@ -16,26 +17,30 @@ eleventyExcludeFromCollections: true
     {%- set hasPhotos = materialHelpers.hasMaterial(course, 'photos') -%}
     {%- set hasBlackboard = materialHelpers.hasMaterial(course, 'blackboard') -%}
     {%- set hasSongs = materialHelpers.hasMaterial(course, 'songs_audio') -%}
+    {%- set courseGrade = i18nMacro.cfRaw(course, 'grade', 'zh-TW') -%}
+    {%- set courseSemester = i18nMacro.cfRaw(course, 'semester', 'zh-TW') -%}
+    {%- set courseUnit = i18nMacro.cfRaw(course, 'unit', 'zh-TW') -%}
+    {%- set courseDomain = i18nMacro.cfRaw(course, 'domain', 'zh-TW') -%}
     {
       "id": "{{ ('/courses/' + course.slug + '/') | url }}",
       "url": "{{ site.url }}/courses/{{ course.slug }}/",
-      "title": "{{ course.title }}",
-      "content_html": "<p>{{ course.overview | replace('\n', '<br>') | replace('"', '&quot;') }}</p>",
-      "summary": "{{ course.grade }} - {{ course.semester }} | {{ course.unit }} | {{ course.domain }}",
+      "title": {{ i18nMacro.cfRaw(course, 'title', 'zh-TW') | jsonstr | safe }},
+      "content_html": {{ ('<p>' ~ (i18nMacro.cf(course, 'overview', 'zh-TW') | nl2br) ~ '</p>') | jsonstr | safe }},
+      "summary": {{ (courseGrade ~ ' - ' ~ courseSemester ~ ' | ' ~ courseUnit ~ ' | ' ~ courseDomain) | jsonstr | safe }},
       "date_published": "{{ buildTime }}",
       "date_modified": "{{ buildTime }}",
       "authors": [
         {
-          "name": "{{ course.teacher }}"
+          "name": {{ i18nMacro.cfRaw(course, 'teacher', 'zh-TW') | jsonstr | safe }}
         }
       ],
-      "tags": {{ tagHelpers.getCourseTags(course, 'zh-TW') | json }},
+      "tags": {{ tagHelpers.getCourseTags(course, 'zh-TW') | json | safe }},
       "_course_metadata": {
         "slug": "{{ course.slug }}",
-        "grade": "{{ course.grade }}",
-        "semester": "{{ course.semester }}",
-        "unit": "{{ course.unit }}",
-        "domain": "{{ course.domain }}",
+        "grade": {{ courseGrade | jsonstr | safe }},
+        "semester": {{ courseSemester | jsonstr | safe }},
+        "unit": {{ courseUnit | jsonstr | safe }},
+        "domain": {{ courseDomain | jsonstr | safe }},
         "materials": {
           "workbook": {{ hasWorkbook }},
           "photos": {{ hasPhotos }},

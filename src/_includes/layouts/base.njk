@@ -25,10 +25,11 @@
     })();
   </script>
   <title>{{ title or i18n[currentLang].site.title }}</title>
+  {% set courseOverview = courseHelpers.getI18nField(c, 'overview', currentLang) %}
   {% if description %}
   <meta name="description" content="{{ description }}">
-  {% elif c and c.overview %}
-  <meta name="description" content="{{ c.overview | truncate(200) }}">
+  {% elif courseOverview %}
+  <meta name="description" content="{{ courseOverview | truncate(200) }}">
   {% else %}
   <meta name="description" content="{{ i18n[currentLang].site.description }}">
   {% endif %}

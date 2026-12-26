@@ -43,27 +43,29 @@ const utilityFilters = {
   jsonLD: (course, site, lang = 'zh-TW') => {
     if (!course) return '';
     const baseUrl = site?.url || '';
+    const field = (name) => courseHelpers.getI18nField(course, name, lang);
+    const objectives = field('learningObjectives');
     const schema = {
       "@context": "https://schema.org",
       "@type": "Course",
-      "name": course.title,
-      "description": course.overview || `${course.title} - ${course.unit}`,
+      "name": field('title'),
+      "description": field('overview') || `${field('title')} - ${field('unit')}`,
       "provider": {
         "@type": "EducationalOrganization",
         "name": site?.footer_org || "Waldorf Education",
         "url": baseUrl
       },
-      "educationalLevel": course.grade,
-      "teaches": course.unit,
+      "educationalLevel": field('grade'),
+      "teaches": objectives && objectives.length ? objectives : field('unit'),
       "courseCode": course.slug,
       "instructor": {
         "@type": "Person",
-        "name": course.teacher
+        "name": field('teacher')
       },
       "hasCourseInstance": {
         "@type": "CourseInstance",
         "courseMode": "onsite",
-        "courseWorkload": course.semester
+        "courseWorkload": field('semester')
       }
     };
     const tags = tagHelpers.getCourseTags(course, lang);
